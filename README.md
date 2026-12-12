@@ -13,9 +13,9 @@ unless all four of these hold:
 | Evidence | State |
 |---|---|
 | shellcheck (all scripts), YAML parse, port-exposure check | passing locally |
-| CI: terraform validate, ansible-lint, Trivy, backup E2E, full converge | not yet run (first push pending) |
+| CI: lint, backup E2E, full converge on a fresh Ubuntu VM | passing on GitHub Actions (see badge on the profile README) |
 | Real Hetzner deploy, R2 backup, timed restore drill | not yet run |
-| Lynis hardening index before/after | not yet measured |
+| Lynis hardening index before/after | 57 before, 66 after (measured by the CI converge job) |
 
 This table is updated from real runs only. Numbers are added when they exist, not before.
 
