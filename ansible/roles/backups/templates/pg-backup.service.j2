@@ -6,7 +6,7 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-EnvironmentFile={{ backup_env_file }}
+EnvironmentFile={{ backups_env_file }}
 # ProtectHome hides /root, so point tool config/cache at the private /tmp.
 Environment=HOME=/tmp DOCKER_CONFIG=/tmp/.docker RCLONE_CONFIG=/dev/null
 ExecStart=/usr/local/sbin/pg-backup.sh
@@ -18,7 +18,7 @@ UMask=0077
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths={{ backup_dir }} /run/lock
+ReadWritePaths={{ backups_dir }} /run/lock
 NoNewPrivileges=true
 ProtectKernelTunables=true
 ProtectKernelModules=true

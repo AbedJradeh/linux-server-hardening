@@ -2,10 +2,10 @@
 - name: Validate role inputs
   ansible.builtin.assert:
     that:
-      - postgres_password | length >= 16
-      - not (letsencrypt_accept_tos and nginx_domain | length == 0)
-      - not (letsencrypt_accept_tos and letsencrypt_email | length == 0)
-    fail_msg: "postgres_password must be >= 16 chars; Let's Encrypt needs both nginx_domain and letsencrypt_email."
+      - docker_nginx_postgres_password | length >= 16
+      - not (docker_nginx_letsencrypt_accept_tos and docker_nginx_nginx_domain | length == 0)
+      - not (docker_nginx_letsencrypt_accept_tos and docker_nginx_letsencrypt_email | length == 0)
+    fail_msg: "docker_nginx_postgres_password must be >= 16 chars; Let's Encrypt needs both docker_nginx_nginx_domain and docker_nginx_letsencrypt_email."
 
 - name: Remove distro container packages that conflict with docker-ce
   ansible.builtin.apt:
@@ -54,33 +54,33 @@
     group: root
     mode: "{{ item.mode }}"
   loop:
-    - { path: "{{ stack_dir }}", mode: "0750" }
-    - { path: "{{ stack_dir }}/nginx", mode: "0755" }
-    - { path: "{{ stack_dir }}/tls", mode: "0700" }
-    - { path: "{{ stack_dir }}/acme", mode: "0755" }
+    - { path: "{{ docker_nginx_stack_dir }}", mode: "0750" }
+    - { path: "{{ docker_nginx_stack_dir }}/nginx", mode: "0755" }
+    - { path: "{{ docker_nginx_stack_dir }}/tls", mode: "0700" }
+    - { path: "{{ docker_nginx_stack_dir }}/acme", mode: "0755" }
 
 - name: Generate self-signed fallback certificate
   ansible.builtin.command:
     cmd: >-
       openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1
-      -days 3650 -subj "/CN={{ nginx_domain | default(inventory_hostname, true) }}"
-      -keyout {{ stack_dir }}/tls/selfsigned.key -out {{ stack_dir }}/tls/selfsigned.crt
-    creates: "{{ stack_dir }}/tls/selfsigned.crt"
+      -days 3650 -subj "/CN={{ docker_nginx_nginx_domain | default(inventory_hostname, true) }}"
+      -keyout {{ docker_nginx_stack_dir }}/tls/selfsigned.key -out {{ docker_nginx_stack_dir }}/tls/selfsigned.crt
+    creates: "{{ docker_nginx_stack_dir }}/tls/selfsigned.crt"
 
 - name: Check for an existing Let's Encrypt certificate
   ansible.builtin.stat:
-    path: "/etc/letsencrypt/live/{{ nginx_domain }}/fullchain.pem"
-  register: le_cert
-  when: nginx_domain | length > 0
+    path: "/etc/letsencrypt/live/{{ docker_nginx_nginx_domain }}/fullchain.pem"
+  register: docker_nginx_le_cert
+  when: docker_nginx_nginx_domain | length > 0
 
 - name: Select TLS certificate
   ansible.builtin.set_fact:
-    nginx_use_le: "{{ nginx_domain | length > 0 and (le_cert.stat.exists | default(false)) }}"
+    docker_nginx_nginx_use_le: "{{ docker_nginx_nginx_domain | length > 0 and (docker_nginx_le_cert.stat.exists | default(false)) }}"
 
 - name: Write stack environment file
   ansible.builtin.template:
     src: env.j2
-    dest: "{{ stack_dir }}/.env"
+    dest: "{{ docker_nginx_stack_dir }}/.env"
     owner: root
     group: root
     mode: "0600"
@@ -89,7 +89,7 @@
 - name: Write compose file
   ansible.builtin.template:
     src: compose.yaml.j2
-    dest: "{{ stack_dir }}/compose.yaml"
+    dest: "{{ docker_nginx_stack_dir }}/compose.yaml"
     owner: root
     group: root
     mode: "0640"
@@ -98,7 +98,7 @@
 - name: Write nginx configuration
   ansible.builtin.template:
     src: nginx.conf.j2
-    dest: "{{ stack_dir }}/nginx/nginx.conf"
+    dest: "{{ docker_nginx_stack_dir }}/nginx/nginx.conf"
     owner: root
     group: root
     mode: "0644"
@@ -106,10 +106,10 @@
 
 - name: Start stack
   ansible.builtin.command:
-    cmd: docker compose --project-name {{ stack_project }} up -d --remove-orphans --wait
-    chdir: "{{ stack_dir }}"
-  register: compose_up
-  changed_when: compose_up.stderr is search('Created|Recreated|Started')
+    cmd: docker compose --project-name {{ docker_nginx_stack_project }} up -d --remove-orphans --wait
+    chdir: "{{ docker_nginx_stack_dir }}"
+  register: docker_nginx_compose_up
+  changed_when: docker_nginx_compose_up.stderr is search('Created|Recreated|Started')
 
 - name: Apply pending handlers (stack is running now)
   ansible.builtin.meta: flush_handlers
@@ -117,30 +117,30 @@
 - name: Obtain Let's Encrypt certificate (webroot)
   ansible.builtin.command:
     cmd: >-
-      certbot certonly --webroot -w {{ stack_dir }}/acme -d {{ nginx_domain }}
-      --email {{ letsencrypt_email }} --agree-tos --non-interactive --keep-until-expiring
-      {{ '--staging' if letsencrypt_staging else '' }}
-      --deploy-hook "docker exec {{ stack_project }}-nginx nginx -s reload"
-    creates: "/etc/letsencrypt/live/{{ nginx_domain }}/fullchain.pem"
+      certbot certonly --webroot -w {{ docker_nginx_stack_dir }}/acme -d {{ docker_nginx_nginx_domain }}
+      --email {{ docker_nginx_letsencrypt_email }} --agree-tos --non-interactive --keep-until-expiring
+      {{ '--staging' if docker_nginx_letsencrypt_staging else '' }}
+      --deploy-hook "docker exec {{ docker_nginx_stack_project }}-nginx nginx -s reload"
+    creates: "/etc/letsencrypt/live/{{ docker_nginx_nginx_domain }}/fullchain.pem"
   when:
-    - nginx_domain | length > 0
-    - letsencrypt_accept_tos | bool
-    - not nginx_use_le
+    - docker_nginx_nginx_domain | length > 0
+    - docker_nginx_letsencrypt_accept_tos | bool
+    - not docker_nginx_nginx_use_le
 
 - name: Switch nginx to the Let's Encrypt certificate
   when:
-    - nginx_domain | length > 0
-    - letsencrypt_accept_tos | bool
-    - not nginx_use_le
+    - docker_nginx_nginx_domain | length > 0
+    - docker_nginx_letsencrypt_accept_tos | bool
+    - not docker_nginx_nginx_use_le
   block:
     - name: Mark Let's Encrypt certificate as active
       ansible.builtin.set_fact:
-        nginx_use_le: true
+        docker_nginx_nginx_use_le: true
 
     - name: Re-render nginx configuration with Let's Encrypt paths
       ansible.builtin.template:
         src: nginx.conf.j2
-        dest: "{{ stack_dir }}/nginx/nginx.conf"
+        dest: "{{ docker_nginx_stack_dir }}/nginx/nginx.conf"
         owner: root
         group: root
         mode: "0644"
@@ -151,4 +151,4 @@
     name: certbot.timer
     enabled: true
     state: started
-  when: nginx_use_le | bool
+  when: docker_nginx_nginx_use_le | bool

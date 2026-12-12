@@ -2,12 +2,12 @@
 - name: Validate role inputs
   ansible.builtin.assert:
     that:
-      - admin_user != 'root'
-      - admin_ssh_public_keys | length > 0
-      - ssh_port | int > 0 and ssh_port | int < 65536
+      - common_admin_user != 'root'
+      - common_admin_ssh_public_keys | length > 0
+      - common_ssh_port | int > 0 and common_ssh_port | int < 65536
     fail_msg: >-
-      admin_ssh_public_keys must contain at least one key (an empty list would lock you out),
-      and admin_user must not be root.
+      common_admin_ssh_public_keys must contain at least one key (an empty list would lock you out),
+      and common_admin_user must not be root.
 
 - name: Install base packages
   ansible.builtin.apt:
@@ -22,7 +22,7 @@
 
 - name: Ensure admin user exists with sudo
   ansible.builtin.user:
-    name: "{{ admin_user }}"
+    name: "{{ common_admin_user }}"
     groups: sudo
     append: true
     shell: /bin/bash
@@ -30,8 +30,8 @@
 
 - name: Passwordless sudo for key-only admin user
   ansible.builtin.copy:
-    dest: "/etc/sudoers.d/90-{{ admin_user }}"
-    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    dest: "/etc/sudoers.d/90-{{ common_admin_user }}"
+    content: "{{ common_admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
     owner: root
     group: root
     mode: "0440"
@@ -39,8 +39,8 @@
 
 - name: Authorize admin SSH keys (exclusive - removes keys not listed)
   ansible.posix.authorized_key:
-    user: "{{ admin_user }}"
-    key: "{{ admin_ssh_public_keys | join('\n') }}"
+    user: "{{ common_admin_user }}"
+    key: "{{ common_admin_ssh_public_keys | join('\n') }}"
     exclusive: true
     state: present
 

@@ -1,26 +1,26 @@
 ---
-stack_dir: /opt/stack
-stack_project: app
+docker_nginx_stack_dir: /opt/stack
+docker_nginx_stack_project: app
 
-nginx_image: nginx:1.27-alpine
-app_image: traefik/whoami:v1.10
-app_port: 80
-postgres_image: postgres:16-alpine
-postgres_container: app-postgres
-postgres_db: app
-postgres_user: app
-postgres_password: "{{ vault_postgres_password }}"
+docker_nginx_nginx_image: nginx:1.27-alpine
+docker_nginx_app_image: traefik/whoami:v1.10
+docker_nginx_app_port: 80
+docker_nginx_postgres_image: postgres:16-alpine
+docker_nginx_postgres_container: app-postgres
+docker_nginx_postgres_db: app
+docker_nginx_postgres_user: app
+docker_nginx_postgres_password: "{{ vault_postgres_password }}"
 
 # Public hostname. Empty = serve on the IP with a self-signed certificate.
-nginx_domain: ""
+docker_nginx_nginx_domain: ""
 # Let's Encrypt is used only when a domain is set AND the operator explicitly accepts the ACME ToS.
-letsencrypt_email: ""
-letsencrypt_accept_tos: false
-letsencrypt_staging: false
+docker_nginx_letsencrypt_email: ""
+docker_nginx_letsencrypt_accept_tos: false
+docker_nginx_letsencrypt_staging: false
 
-nginx_client_max_body_size: 10m
-nginx_rate_limit: 20r/s
-nginx_rate_burst: 40
+docker_nginx_nginx_client_max_body_size: 10m
+docker_nginx_nginx_rate_limit: 20r/s
+docker_nginx_nginx_rate_burst: 40
 
-docker_log_max_size: 10m
-docker_log_max_file: 3
+docker_nginx_docker_log_max_size: 10m
+docker_nginx_docker_log_max_file: 3

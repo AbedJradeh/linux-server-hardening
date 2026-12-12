@@ -1,26 +1,26 @@
 ---
 # Non-secret settings. Secrets live in vault.yml (ansible-vault encrypted), see vault.yml.example.
-admin_user: deploy
-admin_ssh_public_keys:
+common_admin_user: deploy
+common_admin_ssh_public_keys:
   - "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519.pub') }}"
 
-ssh_port: 22
-fail2ban_ignoreip: []
+common_ssh_port: 22
+common_fail2ban_ignoreip: []
 
 # docker_nginx
-nginx_domain: ""
-letsencrypt_email: ""
-letsencrypt_accept_tos: false
-postgres_db: app
-postgres_user: app
-postgres_container: app-postgres
+docker_nginx_nginx_domain: ""
+docker_nginx_letsencrypt_email: ""
+docker_nginx_letsencrypt_accept_tos: false
+docker_nginx_postgres_db: app
+docker_nginx_postgres_user: app
+docker_nginx_postgres_container: app-postgres
 
 # backups - age PUBLIC key(s); the private key stays offline (password manager + paper copy).
-backup_age_recipients:
+backups_age_recipients:
   - "{{ lookup('ansible.builtin.env', 'BACKUP_AGE_RECIPIENT') }}"
-backup_s3_provider: Cloudflare
-backup_s3_endpoint: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_ENDPOINT') }}"
-backup_s3_region: auto
-backup_s3_bucket: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_BUCKET') }}"
-backup_retention_days: 30
-backup_heartbeat_url: "{{ lookup('ansible.builtin.env', 'BACKUP_HEARTBEAT_URL') }}"
+backups_s3_provider: Cloudflare
+backups_s3_endpoint: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_ENDPOINT') }}"
+backups_s3_region: auto
+backups_s3_bucket: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_BUCKET') }}"
+backups_retention_days: 30
+backups_heartbeat_url: "{{ lookup('ansible.builtin.env', 'BACKUP_HEARTBEAT_URL') }}"

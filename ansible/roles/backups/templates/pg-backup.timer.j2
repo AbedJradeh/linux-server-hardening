@@ -3,8 +3,8 @@
 Description=Schedule encrypted PostgreSQL backup
 
 [Timer]
-OnCalendar={{ backup_on_calendar }}
-RandomizedDelaySec={{ backup_randomized_delay }}
+OnCalendar={{ backups_on_calendar }}
+RandomizedDelaySec={{ backups_randomized_delay }}
 Persistent=true
 
 [Install]

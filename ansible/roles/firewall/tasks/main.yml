@@ -14,7 +14,7 @@
 - name: Rate-limit SSH from any source
   community.general.ufw:
     rule: limit
-    port: "{{ ssh_port | string }}"
+    port: "{{ firewall_ssh_port | string }}"
     proto: tcp
     comment: ssh
   when: firewall_ssh_sources | length == 0
@@ -22,7 +22,7 @@
 - name: Rate-limit SSH from allowed sources
   community.general.ufw:
     rule: limit
-    port: "{{ ssh_port | string }}"
+    port: "{{ firewall_ssh_port | string }}"
     proto: tcp
     from_ip: "{{ item }}"
     comment: ssh

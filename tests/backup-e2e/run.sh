@@ -21,7 +21,9 @@ export AGE_RECIPIENTS_FILE=/tmp/recipients.txt
 export BACKUP_ENV_FILE=/nonexistent
 
 python3 /opt/test/hb.py & sleep 0.5
-rclone mkdir offsite:backups
+for _ in $(seq 60); do curl -fs -o /dev/null "$RCLONE_CONFIG_OFFSITE_ENDPOINT/minio/health/live" && break; sleep 1; done
+# NO_CHECK_BUCKET makes mkdir a no-op; turn it off for the one call that has to create the bucket.
+RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET=false rclone mkdir offsite:backups
 
 age-keygen -o /tmp/key.txt 2>/dev/null
 age-keygen -y /tmp/key.txt > "$AGE_RECIPIENTS_FILE"

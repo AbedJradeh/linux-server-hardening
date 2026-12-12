@@ -6,11 +6,11 @@
 
 - name: Recreate stack
   ansible.builtin.command:
-    cmd: docker compose --project-name {{ stack_project }} up -d --remove-orphans --wait
-    chdir: "{{ stack_dir }}"
+    cmd: docker compose --project-name {{ docker_nginx_stack_project }} up -d --remove-orphans --wait
+    chdir: "{{ docker_nginx_stack_dir }}"
   changed_when: true
 
 - name: Reload nginx
   ansible.builtin.shell:
-    cmd: docker exec {{ stack_project }}-nginx nginx -t && docker exec {{ stack_project }}-nginx nginx -s reload
+    cmd: docker exec {{ docker_nginx_stack_project }}-nginx nginx -t && docker exec {{ docker_nginx_stack_project }}-nginx nginx -s reload
   changed_when: true

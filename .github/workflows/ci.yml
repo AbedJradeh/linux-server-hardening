@@ -107,11 +107,11 @@ jobs:
 
       - name: S3 target (MinIO, loopback only)
         run: |
-          docker run -d --name minio -p 127.0.0.1:9000:9000 \
+          docker run -d --name minio --user root -p 127.0.0.1:9000:9000 \
             -e MINIO_ROOT_USER=ciaccesskey -e MINIO_ROOT_PASSWORD=cisecretkey123 \
-            minio/minio:RELEASE.2025-04-22T22-12-26Z server /data
+            chainguard/minio:latest server /data
           for _ in $(seq 30); do curl -fs http://127.0.0.1:9000/minio/health/live && break; sleep 1; done
-          sudo bash -c 'set -a; . /etc/pg-backup/backup.env; rclone mkdir offsite:ci-backups'
+          sudo bash -c 'set -a; . /etc/pg-backup/backup.env; RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET=false rclone mkdir offsite:ci-backups'
 
       - name: backup via the real systemd unit, then restore and compare
         run: |

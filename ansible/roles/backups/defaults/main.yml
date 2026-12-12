@@ -1,37 +1,37 @@
 ---
-backup_dir: /var/backups/pg
-backup_env_file: /etc/pg-backup/backup.env
-backup_recipients_file: /etc/pg-backup/age-recipients.txt
+backups_dir: /var/backups/pg
+backups_env_file: /etc/pg-backup/backup.env
+backups_recipients_file: /etc/pg-backup/age-recipients.txt
 
 # age PUBLIC keys (age1...). Only public keys live on the server: a compromised host cannot decrypt
 # its own backups. List 2 keys during a rotation (old + new), see docs/DISASTER_RECOVERY.md.
-backup_age_recipients: []
+backups_age_recipients: []
 
-backup_pg_mode: docker
-backup_pg_container: "{{ postgres_container | default('app-postgres') }}"
-backup_pg_db: "{{ postgres_db | default('app') }}"
-backup_pg_user: "{{ postgres_user | default('app') }}"
+backups_pg_mode: docker
+backups_pg_container: "{{ docker_nginx_postgres_container | default('app-postgres') }}"
+backups_pg_db: "{{ docker_nginx_postgres_db | default('app') }}"
+backups_pg_user: "{{ docker_nginx_postgres_user | default('app') }}"
 
 # S3-compatible target. Cloudflare R2: https://<account_id>.r2.cloudflarestorage.com, region auto, provider Cloudflare.
 # Backblaze B2: https://s3.<region>.backblazeb2.com, region <region>, provider Other.
-backup_s3_provider: Cloudflare
-backup_s3_endpoint: ""
+backups_s3_provider: Cloudflare
+backups_s3_endpoint: ""
 # Test-only: allow plain http to a loopback S3 (MinIO in CI). Never reaches a remote host unencrypted.
-backup_s3_allow_insecure_loopback: false
-backup_s3_region: auto
-backup_s3_bucket: ""
-backup_s3_prefix: "{{ inventory_hostname }}/postgres"
-backup_s3_access_key_id: "{{ vault_backup_s3_access_key_id }}"
-backup_s3_secret_access_key: "{{ vault_backup_s3_secret_access_key }}"
+backups_s3_allow_insecure_loopback: false
+backups_s3_region: auto
+backups_s3_bucket: ""
+backups_s3_prefix: "{{ inventory_hostname }}/postgres"
+backups_s3_access_key_id: "{{ vault_backup_s3_access_key_id }}"
+backups_s3_secret_access_key: "{{ vault_backup_s3_secret_access_key }}"
 
-backup_retention_days: 30
-backup_local_keep: 3
+backups_retention_days: 30
+backups_local_keep: 3
 # false = never delete remotely; use this when the bucket has object lock / lifecycle rules and the
 # server key has no delete permission (ransomware-resistant setup).
-backup_remote_prune: true
+backups_remote_prune: true
 
 # healthchecks.io-style ping URL; /start and /fail are appended. Empty = disabled.
-backup_heartbeat_url: ""
+backups_heartbeat_url: ""
 
-backup_on_calendar: "*-*-* 03:15:00"
-backup_randomized_delay: 15min
+backups_on_calendar: "*-*-* 03:15:00"
+backups_randomized_delay: 15min

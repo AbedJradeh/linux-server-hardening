@@ -1,18 +1,18 @@
 # {{ ansible_managed }}
 # 00- prefix: sshd keeps the first value it reads, so these override later drop-ins and sshd_config.
-Port {{ ssh_port }}
+Port {{ common_ssh_port }}
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
 PubkeyAuthentication yes
 AuthenticationMethods publickey
-AllowUsers {{ admin_user }}
-MaxAuthTries {{ ssh_max_auth_tries }}
+AllowUsers {{ common_admin_user }}
+MaxAuthTries {{ common_ssh_max_auth_tries }}
 MaxSessions 4
 LoginGraceTime 30
-ClientAliveInterval {{ ssh_client_alive_interval }}
-ClientAliveCountMax {{ ssh_client_alive_count_max }}
+ClientAliveInterval {{ common_ssh_client_alive_interval }}
+ClientAliveCountMax {{ common_ssh_client_alive_count_max }}
 X11Forwarding no
 AllowAgentForwarding no
 AllowTcpForwarding local

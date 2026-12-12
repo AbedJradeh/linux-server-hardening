@@ -12,7 +12,7 @@ Object layout: `s3://<bucket>/<hostname>/postgres/<db>_<UTC-ts>.dump.age` and a 
 age-keygen -o backup-key.txt          # prints "Public key: age1..."
 ```
 
-Put the public key in `BACKUP_AGE_RECIPIENT` (or `backup_age_recipients` in group_vars) and run
+Put the public key in `BACKUP_AGE_RECIPIENT` (or `backups_age_recipients` in group_vars) and run
 `ansible-playbook site.yml --tags backups`. Move `backup-key.txt` offline. Do not copy it to the server.
 
 ## 2. Restore drills
@@ -55,8 +55,8 @@ Then: repoint DNS. If the old host was compromised, rotate everything in section
 
 | Secret | Procedure |
 |---|---|
-| age backup key | Generate a new key. Set BOTH public keys in `backup_age_recipients`, deploy, then confirm one backup decrypts with the new key. Remove the old recipient and deploy again. Keep the old private key until every backup it encrypted has expired (`backup_retention_days`). |
-| SSH key | Put the new public key in `admin_ssh_public_keys` (list both during the transition) and run `--tags common`. The `authorized_key exclusive` setting removes every key not in the list. Test a new session before removing the old key. |
+| age backup key | Generate a new key. Set BOTH public keys in `backups_age_recipients`, deploy, then confirm one backup decrypts with the new key. Remove the old recipient and deploy again. Keep the old private key until every backup it encrypted has expired (`backups_retention_days`). |
+| SSH key | Put the new public key in `common_admin_ssh_public_keys` (list both during the transition) and run `--tags common`. The `authorized_key exclusive` setting removes every key not in the list. Test a new session before removing the old key. |
 | S3 access key | Create the new token in R2/B2, update `vault.yml`, run `--tags backups`, run `sudo systemctl start pg-backup.service`, then revoke the old token. |
 | Postgres password | Run `ALTER ROLE app PASSWORD '...'` inside the container, update `vault_postgres_password`, then run `--tags docker_nginx`. |
 | Hetzner token | Revoke it in the console and update `terraform.tfvars`. Server state is unaffected. |
@@ -64,7 +64,7 @@ Then: repoint DNS. If the old host was compromised, rotate everything in section
 ## 5. Ransomware / compromised server
 
 The server holds S3 write credentials. With the default `REMOTE_PRUNE=true`, an attacker who has root can also delete objects. For real protection:
-- Use a bucket token without delete permission, and set `backup_remote_prune: false`.
+- Use a bucket token without delete permission, and set `backups_remote_prune: false`.
 - Let the bucket lifecycle rule expire objects after N days instead.
 - Optionally enable R2/B2 object lock.
 

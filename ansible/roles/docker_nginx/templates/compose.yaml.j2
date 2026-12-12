@@ -1,12 +1,12 @@
 # {{ ansible_managed }}
 # Only the nginx gateway publishes ports. Docker-published ports bypass UFW (Docker writes its own
 # iptables rules), so no other service may ever get a "ports:" entry. tests/check_compose.py enforces this.
-name: {{ stack_project }}
+name: {{ docker_nginx_stack_project }}
 
 services:
   nginx:
-    image: {{ nginx_image }}
-    container_name: {{ stack_project }}-nginx
+    image: {{ docker_nginx_nginx_image }}
+    container_name: {{ docker_nginx_stack_project }}-nginx
     restart: unless-stopped
     read_only: true
     ports:
@@ -32,15 +32,15 @@ services:
       retries: 3
 
   app:
-    image: {{ app_image }}
-    container_name: {{ stack_project }}-app
+    image: {{ docker_nginx_app_image }}
+    container_name: {{ docker_nginx_stack_project }}-app
     restart: unless-stopped
     read_only: true
     networks: [backend]
 
   postgres:
-    image: {{ postgres_image }}
-    container_name: {{ postgres_container }}
+    image: {{ docker_nginx_postgres_image }}
+    container_name: {{ docker_nginx_postgres_container }}
     restart: unless-stopped
     env_file: .env
     volumes:

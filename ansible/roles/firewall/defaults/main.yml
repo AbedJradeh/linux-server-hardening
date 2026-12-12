@@ -1,5 +1,5 @@
 ---
-ssh_port: 22
+firewall_ssh_port: "{{ common_ssh_port | default(22) }}"
 # Ports opened to the world besides SSH. SSH is rate-limited (ufw limit: 6 hits / 30 s per source).
 firewall_allowed_tcp_ports: [80, 443]
 # Optional: restrict SSH at the host too. Empty = any source (the Hetzner edge firewall already narrows it).
