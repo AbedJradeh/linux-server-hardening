@@ -72,3 +72,7 @@ make down                          # teardown; bucket backups survive
 | Full converge | Playbook on a fresh Ubuntu 24.04 VM, idempotence, SSH login tests, systemd backup + restore, `scripts/verify-hardening.sh`, Lynis score before/after in the job summary | CI `converge` |
 
 Recovery, key rotation and ransomware notes: [docs/DISASTER_RECOVERY.md](docs/DISASTER_RECOVERY.md).
+
+## License
+
+All rights reserved. Published for portfolio review only; see [LICENSE](LICENSE).
