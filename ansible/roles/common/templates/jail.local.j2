@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[DEFAULT]
+bantime = {{ fail2ban_bantime }}
+bantime.increment = true
+bantime.maxtime = 1w
+findtime = {{ fail2ban_findtime }}
+maxretry = {{ fail2ban_maxretry }}
+backend = systemd
+banaction = ufw
+ignoreip = 127.0.0.1/8 ::1 {{ fail2ban_ignoreip | join(' ') }}
+
+[sshd]
+enabled = true
+port = {{ ssh_port }}
+mode = aggressive

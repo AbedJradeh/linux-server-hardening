@@ -1,0 +1,144 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt / validate
+        working-directory: terraform
+        run: |
+          terraform fmt -check -recursive -diff
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: shellcheck
+        run: shellcheck -S warning ansible/roles/backups/files/*.sh scripts/*.sh tests/backup-e2e/run.sh
+
+      - name: only nginx publishes ports
+        run: python3 tests/check_compose.py
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ansible-lint + syntax check
+        working-directory: ansible
+        run: |
+          pip install --quiet "ansible-core>=2.16,<2.19" ansible-lint
+          ansible-galaxy collection install -r requirements.yml -p collections
+          ansible-playbook -i ../tests/ci/inventory.ini site.yml -e @../tests/ci/vars.yml --syntax-check
+          ansible-lint site.yml
+
+      - name: trivy IaC misconfiguration scan
+        run: >
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.58.1 config
+          --exit-code 1 --severity HIGH,CRITICAL --skip-dirs /src/tests /src
+
+  backup-e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: backup -> prune -> restore against real Postgres + MinIO
+        run: docker compose -f tests/backup-e2e/compose.yaml up --build --abort-on-container-exit --exit-code-from runner
+      - name: teardown
+        if: always()
+        run: docker compose -f tests/backup-e2e/compose.yaml down -v
+
+  # Applies the full playbook to the runner VM itself: real systemd, sshd, UFW, Docker, timers.
+  converge:
+    runs-on: ubuntu-24.04
+    needs: lint
+    env:
+      BACKUP_S3_ENDPOINT: http://127.0.0.1:9000
+      BACKUP_S3_BUCKET: ci-backups
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: tools + baseline Lynis score
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lynis age python3-apt
+          sudo lynis audit system --quick --no-colors > /dev/null
+          echo "LYNIS_BEFORE=$(sudo grep -oP '^hardening_index=\K[0-9]+' /var/log/lynis-report.dat)" >> "$GITHUB_ENV"
+
+      - name: throwaway SSH + age keys
+        run: |
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          age-keygen -o "$RUNNER_TEMP/backup-key.txt" 2>/dev/null
+          echo "BACKUP_AGE_RECIPIENT=$(age-keygen -y "$RUNNER_TEMP/backup-key.txt")" >> "$GITHUB_ENV"
+
+      - name: install ansible
+        working-directory: ansible
+        run: |
+          pip install --quiet "ansible-core>=2.16,<2.19"
+          ansible-galaxy collection install -r requirements.yml -p collections
+
+      - name: converge (run 1)
+        working-directory: ansible
+        run: ansible-playbook -i ../tests/ci/inventory.ini site.yml -e @../tests/ci/vars.yml
+
+      - name: idempotence (run 2 must change nothing)
+        working-directory: ansible
+        run: |
+          ansible-playbook -i ../tests/ci/inventory.ini site.yml -e @../tests/ci/vars.yml | tee "$RUNNER_TEMP/run2.log"
+          grep -qE 'ci-runner +: ok=[0-9]+ +changed=0 +unreachable=0 +failed=0' "$RUNNER_TEMP/run2.log"
+
+      - name: key-only SSH really enforced
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=accept-new deploy@127.0.0.1 true
+          if ssh -o BatchMode=yes -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
+                 -o StrictHostKeyChecking=accept-new deploy@127.0.0.1 true; then
+            echo "password login was accepted"; exit 1
+          fi
+
+      - name: S3 target (MinIO, loopback only)
+        run: |
+          docker run -d --name minio -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=ciaccesskey -e MINIO_ROOT_PASSWORD=cisecretkey123 \
+            minio/minio:RELEASE.2025-04-22T22-12-26Z server /data
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:9000/minio/health/live && break; sleep 1; done
+          sudo bash -c 'set -a; . /etc/pg-backup/backup.env; rclone mkdir offsite:ci-backups'
+
+      - name: backup via the real systemd unit, then restore and compare
+        run: |
+          psql() { docker exec -i app-postgres psql -qAt -U app -d "$1" -c "$2"; }
+          psql app "CREATE TABLE items AS SELECT g AS id, md5(g::text) AS payload FROM generate_series(1,20000) g"
+          sum() { psql "$1" "SELECT md5(string_agg(id || ':' || payload, ',' ORDER BY id)) FROM items"; }
+          before="$(sum app)"
+          sudo systemctl start pg-backup.service || { sudo journalctl -u pg-backup.service --no-pager; exit 1; }
+          sudo pg-restore.sh --list
+          sudo pg-restore.sh --latest --identity "$RUNNER_TEMP/backup-key.txt" --target-db app_check
+          after="$(sum app_check)"
+          echo "before=$before after=$after"
+          [[ "$before" == "$after" ]]
+
+      - name: compliance check of live state
+        run: |
+          docker rm -f minio
+          sudo bash scripts/verify-hardening.sh
+
+      - name: Lynis score after hardening
+        if: always()
+        run: |
+          sudo lynis audit system --quick --no-colors > /dev/null
+          after="$(sudo grep -oP '^hardening_index=\K[0-9]+' /var/log/lynis-report.dat)"
+          {
+            echo "### Lynis hardening index"
+            echo "| before | after |"
+            echo "|---|---|"
+            echo "| ${LYNIS_BEFORE:-n/a} | $after |"
+          } >> "$GITHUB_STEP_SUMMARY"

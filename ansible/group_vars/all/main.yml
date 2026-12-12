@@ -1,0 +1,26 @@
+---
+# Non-secret settings. Secrets live in vault.yml (ansible-vault encrypted), see vault.yml.example.
+admin_user: deploy
+admin_ssh_public_keys:
+  - "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519.pub') }}"
+
+ssh_port: 22
+fail2ban_ignoreip: []
+
+# docker_nginx
+nginx_domain: ""
+letsencrypt_email: ""
+letsencrypt_accept_tos: false
+postgres_db: app
+postgres_user: app
+postgres_container: app-postgres
+
+# backups - age PUBLIC key(s); the private key stays offline (password manager + paper copy).
+backup_age_recipients:
+  - "{{ lookup('ansible.builtin.env', 'BACKUP_AGE_RECIPIENT') }}"
+backup_s3_provider: Cloudflare
+backup_s3_endpoint: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_ENDPOINT') }}"
+backup_s3_region: auto
+backup_s3_bucket: "{{ lookup('ansible.builtin.env', 'BACKUP_S3_BUCKET') }}"
+backup_retention_days: 30
+backup_heartbeat_url: "{{ lookup('ansible.builtin.env', 'BACKUP_HEARTBEAT_URL') }}"

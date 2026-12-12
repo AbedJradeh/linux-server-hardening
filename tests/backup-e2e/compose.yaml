@@ -1,0 +1,40 @@
+# End-to-end test of pg-backup.sh / pg-restore.sh against real Postgres 16 + MinIO (S3 API).
+#   docker compose -f tests/backup-e2e/compose.yaml up --build --abort-on-container-exit --exit-code-from runner
+#   docker compose -f tests/backup-e2e/compose.yaml down -v
+name: backup-e2e
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: test-password-not-secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 30
+
+  minio:
+    image: minio/minio:latest
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: testaccesskey
+      MINIO_ROOT_PASSWORD: testsecretkey123
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      retries: 30
+
+  runner:
+    build:
+      context: .
+      dockerfile: runner.Dockerfile
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    volumes:
+      - ../../ansible/roles/backups/files:/opt/scripts:ro
+      - ./run.sh:/opt/test/run.sh:ro
+      - ./hb.py:/opt/test/hb.py:ro
+    command: ["bash", "/opt/test/run.sh"]

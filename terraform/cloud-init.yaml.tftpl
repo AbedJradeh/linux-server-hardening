@@ -1,0 +1,39 @@
+#cloud-config
+# Rendered by Terraform. Hardens SSH on first boot so the host is never reachable with root or passwords,
+# even before Ansible runs.
+hostname: ${hostname}
+preserve_hostname: false
+disable_root: true
+ssh_pwauth: false
+
+users:
+  - name: ${admin_user}
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    # Key-only account with no password: NOPASSWD sudo is required for unattended Ansible runs.
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+package_update: true
+package_upgrade: true
+packages:
+  - python3
+  - python3-apt
+
+write_files:
+  # 00- prefix: sshd uses the first value it reads, so this beats 50-cloud-init.conf.
+  - path: /etc/ssh/sshd_config.d/00-bootstrap-hardening.conf
+    permissions: "0644"
+    owner: root:root
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      AllowUsers ${admin_user}
+
+runcmd:
+  - [sh, -c, "sshd -t && systemctl reload ssh"]
+  - [passwd, --lock, root]

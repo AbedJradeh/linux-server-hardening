@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Encrypted PostgreSQL backup to offsite S3
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile={{ backup_env_file }}
+# ProtectHome hides /root, so point tool config/cache at the private /tmp.
+Environment=HOME=/tmp DOCKER_CONFIG=/tmp/.docker RCLONE_CONFIG=/dev/null
+ExecStart=/usr/local/sbin/pg-backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=2h
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ backup_dir }} /run/lock
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true

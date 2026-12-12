@@ -1,0 +1,62 @@
+# {{ ansible_managed }}
+# Only the nginx gateway publishes ports. Docker-published ports bypass UFW (Docker writes its own
+# iptables rules), so no other service may ever get a "ports:" entry. tests/check_compose.py enforces this.
+name: {{ stack_project }}
+
+services:
+  nginx:
+    image: {{ nginx_image }}
+    container_name: {{ stack_project }}-nginx
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./tls:/etc/nginx/tls:ro
+      - ./acme:/var/www/acme:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    networks: [frontend, backend]
+    depends_on:
+      app:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  app:
+    image: {{ app_image }}
+    container_name: {{ stack_project }}-app
+    restart: unless-stopped
+    read_only: true
+    networks: [backend]
+
+  postgres:
+    image: {{ postgres_image }}
+    container_name: {{ postgres_container }}
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  frontend: {}
+  backend:
+    internal: true
+
+volumes:
+  pgdata: {}

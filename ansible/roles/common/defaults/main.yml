@@ -1,0 +1,29 @@
+---
+admin_user: deploy
+# Every key listed here is authorized; any key NOT listed is removed (exclusive). This is how keys are rotated.
+admin_ssh_public_keys: []
+ssh_port: 22
+ssh_max_auth_tries: 3
+ssh_client_alive_interval: 300
+ssh_client_alive_count_max: 2
+
+fail2ban_bantime: 1h
+fail2ban_findtime: 10m
+fail2ban_maxretry: 5
+fail2ban_ignoreip: []
+
+unattended_upgrades_reboot: true
+unattended_upgrades_reboot_time: "04:30"
+unattended_upgrades_mail: ""
+
+common_timezone: Etc/UTC
+common_packages:
+  - openssh-server
+  - ca-certificates
+  - curl
+  - gnupg
+  - fail2ban
+  - unattended-upgrades
+  - apt-listchanges
+  - needrestart
+  - jq

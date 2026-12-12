@@ -1,0 +1,60 @@
+---
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Enable IPv6 in ufw
+  ansible.builtin.lineinfile:
+    path: /etc/default/ufw
+    regexp: '^IPV6='
+    line: IPV6=yes
+
+# Allow SSH BEFORE switching the default to deny, so the running session is never cut.
+- name: Rate-limit SSH from any source
+  community.general.ufw:
+    rule: limit
+    port: "{{ ssh_port | string }}"
+    proto: tcp
+    comment: ssh
+  when: firewall_ssh_sources | length == 0
+
+- name: Rate-limit SSH from allowed sources
+  community.general.ufw:
+    rule: limit
+    port: "{{ ssh_port | string }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+    comment: ssh
+  loop: "{{ firewall_ssh_sources }}"
+
+- name: Allow public TCP ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item | string }}"
+    proto: tcp
+    comment: public
+  loop: "{{ firewall_allowed_tcp_ports }}"
+
+- name: Default deny incoming
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: Default allow outgoing
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: Default deny routed
+  community.general.ufw:
+    direction: routed
+    default: deny
+
+- name: Set logging level
+  community.general.ufw:
+    logging: "{{ firewall_logging }}"
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled

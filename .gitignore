@@ -1,0 +1,13 @@
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/.terraform.lock.hcl.bak
+ansible/inventory/hosts.ini
+ansible/group_vars/all/vault.yml
+ansible/collections/
+*.age
+*.key
+*.dump
+.vault_pass
+tests/.work/

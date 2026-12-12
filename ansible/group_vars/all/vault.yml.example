@@ -1,0 +1,6 @@
+---
+# cp vault.yml.example vault.yml && ansible-vault encrypt vault.yml
+# Generate the DB password with: openssl rand -base64 32 | tr -d '/+=' | cut -c1-32
+vault_postgres_password: "CHANGE_ME_32_chars_minimum_random"
+vault_backup_s3_access_key_id: "CHANGE_ME"
+vault_backup_s3_secret_access_key: "CHANGE_ME"

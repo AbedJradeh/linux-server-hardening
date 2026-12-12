@@ -1,0 +1,9 @@
+---
+# Test-only values. Nothing here is a real secret.
+vault_postgres_password: ci-only-password-0123456789
+vault_backup_s3_access_key_id: ciaccesskey
+vault_backup_s3_secret_access_key: cisecretkey123
+backup_s3_provider: Minio
+backup_s3_region: us-east-1
+backup_s3_allow_insecure_loopback: true
+backup_randomized_delay: 0

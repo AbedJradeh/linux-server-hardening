@@ -1,0 +1,30 @@
+---
+- name: Harden and provision servers
+  hosts: servers
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Refuse to run as root over SSH
+      ansible.builtin.assert:
+        that:
+          - ansible_user is defined
+          - ansible_user != 'root'
+        fail_msg: "Connect as the non-root admin user created by cloud-init, not root."
+
+    - name: Require Ubuntu LTS
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Ubuntu'
+          - ansible_distribution_version in ['22.04', '24.04', '26.04']
+        fail_msg: "Unsupported OS {{ ansible_distribution }} {{ ansible_distribution_version }}."
+
+  roles:
+    - role: common
+      tags: [common]
+    - role: firewall
+      tags: [firewall]
+    - role: docker_nginx
+      tags: [docker_nginx]
+    - role: backups
+      tags: [backups]

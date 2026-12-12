@@ -1,0 +1,80 @@
+---
+- name: Validate backup settings
+  ansible.builtin.assert:
+    that:
+      - backup_age_recipients | length > 0
+      - backup_age_recipients | select('match', '^age1[0-9a-z]{58}$') | list | length == backup_age_recipients | length
+      - >-
+        backup_s3_endpoint is match('^https://') or
+        (backup_s3_allow_insecure_loopback | bool and backup_s3_endpoint is match('^http://(127\\.0\\.0\\.1|localhost)(:[0-9]+)?/?$'))
+      - backup_s3_bucket | length > 0
+      - backup_s3_access_key_id | length > 0
+      - backup_s3_secret_access_key | length > 0
+      - backup_retention_days | int >= 1
+      - backup_local_keep | int >= 1
+      - backup_pg_mode in ['docker', 'host']
+    fail_msg: >-
+      Backups need: >=1 valid age public key (age1...), an https S3 endpoint, bucket and credentials,
+      retention >= 1 day.
+
+- name: Install backup tooling
+  ansible.builtin.apt:
+    name: [age, rclone, curl, util-linux, coreutils]
+    state: present
+
+- name: Create config and work directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /etc/pg-backup
+    - "{{ backup_dir }}"
+
+- name: Install age recipients (public keys only)
+  ansible.builtin.copy:
+    dest: "{{ backup_recipients_file }}"
+    content: "{{ backup_age_recipients | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install backup environment (contains S3 secret)
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: "{{ backup_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install backup and restore scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - pg-backup.sh
+    - pg-restore.sh
+
+- name: Install systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - pg-backup.service
+    - pg-backup.timer
+  notify: Restart backup timer
+
+- name: Enable backup timer
+  ansible.builtin.systemd_service:
+    name: pg-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
