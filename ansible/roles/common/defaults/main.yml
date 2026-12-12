@@ -27,3 +27,4 @@ common_packages:
   - apt-listchanges
   - needrestart
   - jq
+  - python3-debian  # needed by deb822_repository (Docker apt repo)
